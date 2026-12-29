@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Cosmic Merge</title>
+  <link rel="icon" href="data:,">
+  <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+  <script src="./matter.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: #070b18;
+      overflow: hidden;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: #0e1428;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      z-index: 5;
+      flex-shrink: 0;
+    }
+
+    .topbar .title {
+      font-size: 16px;
+      font-weight: 800;
+      flex: 1;
+    }
+
+    #hud {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      z-index: 6;
+    }
+
+    #hud .left,
+    #hud .right {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #hud .right {
+      align-items: flex-end;
+      margin-right: 48px;
+    }
+
+    #hud .card {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      padding: 4px 8px;
+      border-radius: 9px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #hud svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    #coinEl {
+      color: #feca57;
+    }
+
+    #levelEl {
+      color: #48dbfb;
+    }
+
+    #energyEl {
+      color: #ff6b6b;
+    }
+
+    #powerEl {
+      color: #feca57;
+    }
+
+    #burgerBtn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #menuDrawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 78%;
+      max-width: 320px;
+      background: rgba(10, 10, 25, 0.98);
+      backdrop-filter: blur(12px);
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      padding: 60px 16px 20px;
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.6);
+    }
+
+    #menuDrawer.open {
+      transform: translateX(0);
+    }
+
+    #menuClose {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .menuItem {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 15px;
+      margin-bottom: 8px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-align: left;
+      width: 100%;
+    }
+
+    .menuItem:active {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .menuItem svg {
+      width: 20px;
+      height: 20px;
+      fill: #fff;
+    }
+
+    #panelOverlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 5, 15, 0.96);
+      display: none;
+      flex-direction: column;
+      z-index: 35;
+      color: #fff;
+      padding: 20px;
+    }
+
+    #panelOverlay.open {
+      display: flex;
+    }
+
+    #panelHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    #panelHeader h2 {
+      font-size: 20px;
+    }
+
+    #panelClose {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    #panelBody {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .quest,
+    .shopItem,
+    .achieve,
+    .leaderRow {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .quest.done,
+    .achieve.done {
+      background: rgba(29, 209, 161, 0.25);
+    }
+
+    .shopItem button {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 14px;
+      background: #feca57;
+      color: #1a1a2e;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .shopItem button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .leaderRow.me {
+      background: rgba(254, 202, 87, 0.2);
+      border: 1px solid rgba(254, 202, 87, 0.5);
+    }
+
+    .leaderRow .rank {
+      width: 32px;
+      font-weight: 900;
+      font-size: 16px;
+      color: #feca57;
+    }
+
+    .leaderRow .name {
+      flex: 1;
+      margin-left: 8px;
+    }
+
+    .leaderRow .score {
+      font-weight: 700;
+      color: #feca57;
+    }
+
+    #mergeScreen {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #mergeWrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #mergeCanvas {
+      display: block;
+      touch-action: none;
+      border-radius: 16px;
+    }
+
+    #comboEl {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      color: #feca57;
+      font-size: 46px;
+      font-weight: 900;
+      text-shadow: 0 0 24px rgba(254, 202, 87, 0.9);
+      pointer-events: none;
+      transition: transform 0.15s;
+    }
+
+    #comboEl.show {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #levelUpOverlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      color: #feca57;
+      font-size: 32px;
+      font-weight: 900;
+      text-shadow: 0 0 30px rgba(254, 202, 87, 0.9);
+      pointer-events: none;
+      transition: transform 0.3s;
+      z-index: 15;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    #levelUpOverlay.show {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #gameOverBtns {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      z-index: 12;
+      width: 88%;
+      max-width: 300px;
+    }
+
+    #gameOverBtns button {
+      width: 100%;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 24px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #gameOverBtns svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    #restartBtn {
+      background: #ff6b6b;
+      color: #fff;
+    }
+
+    #continueBtn {
+      background: #1dd1a1;
+      color: #fff;
+    }
+
+    #doubleBtn {
+      background: #feca57;
+      color: #1a1a2e;
+    }
+
+    #shareBtn {
+      background: #48dbfb;
+      color: #fff;
+    }
+
+    #loadingScreen {
+      position: absolute;
+      inset: 0;
+      background: #070b18;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      z-index: 50;
+      transition: opacity 0.4s;
+    }
+
+    #loadingScreen.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #loadingScreen h1 {
+      font-size: 34px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #feca57, #ff6b6b, #48dbfb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div id="mergeScreen">
+      <div class="topbar">
+        <div class="title" id="titleEl">Cosmic Merge</div>
+      </div>
+      <div id="hud">
+        <div class="left">
+          <div class="card"><svg viewBox="0 0 24 24">
+              <path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7l3-7z" fill="#feca57" />
+            </svg><span id="scoreEl">0</span></div>
+          <div class="card"><svg viewBox="0 0 24 24">
+              <path d="M6 4h12v6a6 6 0 01-12 0V4zM4 6H2v2a3 3 0 003 3M20 6h2v2a3 3 0 01-3 3M9 20h6M12 16v4" fill="none"
+                stroke="#fff" stroke-width="2" stroke-linecap="round" />
+            </svg><span id="bestEl">0</span></div>
+          <div class="card"><svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" fill="#48dbfb" /><text x="12" y="16" text-anchor="middle" font-size="10"
+                fill="#1a1a2e" font-weight="bold">L</text>
+            </svg><span id="levelEl">1</span></div>
+        </div>
+        <div class="right">
+          <div class="card"><svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" fill="#feca57" /><text x="12" y="16" text-anchor="middle" font-size="12"
+                fill="#1a1a2e" font-weight="bold">$</text>
+            </svg><span id="coinEl">0</span></div>
+          <div class="card"><svg viewBox="0 0 24 24">
+              <path d="M13 2L4 14h6l-2 8 9-12h-6l2-8z" fill="#ff6b6b" />
+            </svg><span id="energyEl">5/5</span></div>
+          <div class="card"><svg viewBox="0 0 24 24">
+              <path d="M13 2L4 14h6l-2 8 9-12h-6l2-8z" fill="#feca57" />
+            </svg><span id="powerEl">1</span></div>
+        </div>
+      </div>
+      <button id="burgerBtn">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path d="M3 6h18M3 12h18M3 18h18" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div id="mergeWrap">
+        <canvas id="mergeCanvas"></canvas>
+        <div id="comboEl"></div>
+        <div id="levelUpOverlay"></div>
+        <div id="gameOverBtns">
+          <button id="restartBtn">Restart</button>
+          <button id="continueBtn">200 — Continue</button>
+          <button id="doubleBtn">2x Score</button>
+          <button id="shareBtn">Share</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="menuDrawer">
+      <button id="menuClose">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path d="M6 6l12 12M6 18L18 6" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <button class="menuItem" data-panel="quests"><svg viewBox="0 0 24 24">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+        </svg><span>Quests</span></button>
+      <button class="menuItem" data-panel="shop"><svg viewBox="0 0 24 24">
+          <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0" fill="none" stroke="#fff"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg><span>Shop</span></button>
+      <button class="menuItem" data-panel="achieves"><svg viewBox="0 0 24 24">
+          <path d="M6 4h12v6a6 6 0 01-12 0V4zM4 6H2v2a3 3 0 003 3M20 6h2v2a3 3 0 01-3 3M9 20h6M12 16v4" fill="none"
+            stroke="#fff" stroke-width="2" stroke-linecap="round" />
+        </svg><span>Achievements</span></button>
+      <button class="menuItem" data-panel="leaderboard"><svg viewBox="0 0 24 24">
+          <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+        </svg><span>Leaderboard</span></button>
+    </div>
+    <div id="panelOverlay">
+      <div id="panelHeader">
+        <h2 id="panelTitle">Panel</h2><button id="panelClose">✕</button>
+      </div>
+      <div id="panelBody"></div>
+    </div>
+    <div id="loadingScreen">
+      <h1 id="loadingTitle">Cosmic Merge</h1>
+      <p id="loadingText">Loading...</p>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('error', (e) => console.error('ERROR:', e.message, e.lineno));
+
+    // ==================== GLOBAL FLAGS ====================
+    let bridgeReady = false;
+    let adInProgress = false;
+    let gameOver = false;
+
+    async function initBridge() {
+      try {
+        if (window.bridge) {
+          await bridge.initialize();
+          bridgeReady = true;
+        }
+      } catch (e) { console.warn('Bridge failed:', e); }
+    }
+
+    const storage = {
+      loadSync(key, def) {
+        try { return localStorage.getItem(key) ?? def; } catch { return def; }
+      },
+      saveSync(key, val) {
+        if (bridgeReady) {
+          try { bridge.storage.set(key, String(val)).catch(() => { }); } catch (e) { }
+        }
+        try { localStorage.setItem(key, String(val)); } catch { }
+      }
+    };
+
+    function showRewardedAd(onComplete) {
+      if (!bridgeReady || adInProgress) { onComplete(); return; }
+      if (!bridge.advertisement.isRewardedSupported) { onComplete(); return; }
+      adInProgress = true;
+      let gotReward = false;
+      try {
+        bridge.advertisement.on('rewarded_state_changed', (state) => {
+          if (state === 'rewarded') gotReward = true;
+          if (state === 'closed') {
+            adInProgress = false;
+            if (gotReward) onComplete();
+          }
+          if (state === 'failed') adInProgress = false;
+        });
+        bridge.advertisement.showRewarded();
+      } catch (e) { adInProgress = false; }
+    }
+
+    function showInterstitialAd() {
+      if (!bridgeReady || adInProgress) return;
+      if (!bridge.advertisement.isInterstitialSupported) return;
+      adInProgress = true;
+      try {
+        bridge.advertisement.showInterstitial({
+          onClosed: () => { adInProgress = false; },
+          onError: () => { adInProgress = false; }
+        });
+      } catch (e) { adInProgress = false; }
+    }
+
+    let adTimer = null;
+    function startAdTimer() {
+      if (adTimer) clearInterval(adTimer);
+      adTimer = setInterval(() => {
+        if (bridgeReady && !adInProgress && !gameOver) {
+          showInterstitialAd();
+        }
+      }, 60000);
+    }
+
+    // ==================== SAFE INIT ====================
+    function safeInit() {
+      try {
+        if (typeof Matter === 'undefined') {
+          console.error('Matter.js not loaded');
+          document.getElementById('loadingText').textContent = 'Matter.js not loaded';
+          return;
+        }
+
+        const $ = (id) => document.getElementById(id);
+        const scoreEl = $('scoreEl'), bestEl = $('bestEl'), levelEl = $('levelEl');
+        const coinEl = $('coinEl'), energyEl = $('energyEl'), powerEl = $('powerEl');
+        const comboEl = $('comboEl'), levelUpOverlay = $('levelUpOverlay');
+        const restartBtn = $('restartBtn'), continueBtn = $('continueBtn');
+        const doubleBtn = $('doubleBtn'), shareBtn = $('shareBtn'), gameOverBtns = $('gameOverBtns');
+        const burgerBtn = $('burgerBtn'), menuDrawer = $('menuDrawer'), menuClose = $('menuClose');
+        const panelOverlay = $('panelOverlay'), panelTitle = $('panelTitle');
+        const panelBody = $('panelBody'), panelClose = $('panelClose');
+        const loadingScreen = $('loadingScreen');
+
+        initBridge();
+
+        let coins = parseInt(storage.loadSync('mergeCoins', '0')) || 0;
+        let best = parseInt(storage.loadSync('mergeBest', '0')) || 0;
+        let level = parseInt(storage.loadSync('mergeLevel', '1')) || 1;
+        let xp = parseInt(storage.loadSync('mergeXP', '0')) || 0;
+        let energyLeft = parseInt(storage.loadSync('mergeEnergy', '5')) || 5;
+        let powersLeft = 1;
+
+        function updateGlobalUI() {
+          coinEl.textContent = coins;
+          levelEl.textContent = level;
+          energyEl.textContent = energyLeft + '/5';
+          powerEl.textContent = powersLeft;
+          bestEl.textContent = best;
+        }
+        function addCoins(n) { coins += n; storage.saveSync('mergeCoins', coins); updateGlobalUI(); }
+        function spendCoins(n) { if (coins < n) return false; coins -= n; storage.saveSync('mergeCoins', coins); updateGlobalUI(); return true; }
+        function useEnergy() { if (energyLeft <= 0) return false; energyLeft--; storage.saveSync('mergeEnergy', energyLeft); updateGlobalUI(); return true; }
+        function addXP(n) {
+          xp += n; storage.saveSync('mergeXP', xp);
+          const needed = level * 100;
+          if (xp >= needed) { xp -= needed; level++; storage.saveSync('mergeXP', xp); storage.saveSync('mergeLevel', level); showOverlay('Level ' + level + '!'); addCoins(100); }
+        }
+
+        function showOverlay(text, duration = 1800) { levelUpOverlay.textContent = text; levelUpOverlay.classList.add('show'); setTimeout(() => levelUpOverlay.classList.remove('show'), duration); }
+        function getLeaderboard() { try { return JSON.parse(localStorage.getItem('mergeLeaderboard') || '[]'); } catch { return []; } }
+        function addLeaderboardScore(s) { const lb = getLeaderboard(); lb.push({ score: s, date: Date.now() }); lb.sort((a, b) => b.score - a.score); localStorage.setItem('mergeLeaderboard', JSON.stringify(lb.slice(0, 20))); }
+
+        // MERGE GAME
+        const mCanvas = $('mergeCanvas'), mCtx = mCanvas.getContext('2d');
+        let W = 400, H = 600;
+        function resizeMerge() {
+          const wrap = $('mergeWrap'); const rect = wrap.getBoundingClientRect();
+          const availW = Math.max(rect.width - 12, 220); const availH = Math.max(rect.height - 12, 320);
+          const ratio = 2 / 3;
+          if (availW / availH > ratio) { H = availH; W = H * ratio; } else { W = availW; H = W / ratio; }
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          mCanvas.width = Math.floor(W * dpr); mCanvas.height = Math.floor(H * dpr);
+          mCanvas.style.width = W + 'px'; mCanvas.style.height = H + 'px';
+          mCtx.setTransform(dpr, 0, 0, dpr, 0, 0); rebuildWalls();
+        }
+        window.addEventListener('resize', resizeMerge);
+
+        const engine = Matter.Engine.create(); engine.gravity.y = 2.2; engine.gravity.scale = 0.001;
+        let walls = [];
+        function rebuildWalls() { walls.forEach(w => Matter.Composite.remove(engine.world, w)); walls = []; const t2 = 40; const opt = { isStatic: true, friction: 0.8, restitution: 0.05 }; walls.push(Matter.Bodies.rectangle(W / 2, H + t2 / 2, W + t2 * 2, t2, opt), Matter.Bodies.rectangle(-t2 / 2, H / 2, t2, H * 2, opt), Matter.Bodies.rectangle(W + t2 / 2, H / 2, t2, H * 2, opt)); Matter.Composite.add(engine.world, walls); }
+
+        const FRUITS = [
+          { r: 16, color: '#ff6b6b', score: 1 }, { r: 23, color: '#feca57', score: 3 }, { r: 31, color: '#48dbfb', score: 6 }, { r: 41, color: '#1dd1a1', score: 10 }, { r: 53, color: '#5f27cd', score: 16 }, { r: 67, color: '#ff9ff3', score: 25 }, { r: 83, color: '#ffb142', score: 40 }, { r: 100, color: '#ff5252', score: 60 }
+        ];
+        const MAX_TIER = FRUITS.length - 1; const DANGER_Y = 130, GAMEOVER_MS = 1200, DROP_COOLDOWN = 500;
+        let bodies = [], score = 0, canDrop = true, dropX = W / 2, nextQueue = [], overTimer = 0, particles = [], comboCount = 0, comboTimer = 0, freezeTimer = 0, shieldTimer = 0, shakeTime = 0, shakeMagnitude = 0, dropTrails = [], doubleRewardUsed = false, charging = false, chargeStart = 0;
+        const stars = []; for (let i = 0; i < 50; i++) stars.push({ x: Math.random(), y: Math.random(), speed: 0.0002 + Math.random() * 0.0005, size: 0.5 + Math.random() * 1.5, alpha: 0.3 + Math.random() * 0.5 });
+
+        function spawnFruit(x, y, tier, isNew = true, vy = 0) { const f = FRUITS[tier]; const body = Matter.Bodies.circle(x, y, f.r, { restitution: 0.05, friction: 0.8, density: 0.0012, slop: 0.02 }); body.tier = tier; body.isNew = isNew; body.popScale = isNew ? 0.5 : 0.3; Matter.Composite.add(engine.world, body); if (vy !== 0) Matter.Body.setVelocity(body, { x: 0, y: vy }); bodies.push(body); return body; }
+        function refillQueue() { while (nextQueue.length < 3) nextQueue.push(Math.floor(Math.random() * 2)); }
+
+        Matter.Events.on(engine, 'collisionStart', (event) => {
+          if (gameOver) return;
+          const merged = new Set();
+          for (const pair of event.pairs) {
+            const a = pair.bodyA, b = pair.bodyB;
+            if (merged.has(a) || merged.has(b)) continue;
+            if (a.tier === undefined || b.tier === undefined) continue;
+            if (a.tier !== b.tier || a.tier >= MAX_TIER) continue;
+            merged.add(a); merged.add(b);
+            const mx = (a.position.x + b.position.x) / 2, my = (a.position.y + b.position.y) / 2, tier = a.tier;
+            Matter.Composite.remove(engine.world, a); Matter.Composite.remove(engine.world, b);
+            bodies = bodies.filter(x => x !== a && x !== b);
+            spawnFruit(mx, my, tier + 1, false);
+            comboCount++; comboTimer = 1500;
+            const bonus = Math.floor(FRUITS[tier + 1].score * (1 + comboCount * 0.15));
+            score += bonus; scoreEl.textContent = score;
+            const coinGain = Math.max(1, Math.floor(FRUITS[tier + 1].score / 2));
+            addCoins(coinGain); addXP(coinGain);
+            if (tier + 1 >= MAX_TIER - 1) { shakeTime = 300; shakeMagnitude = 8; }
+            if (comboCount >= 2) { comboEl.textContent = 'x' + comboCount + '!'; comboEl.classList.add('show'); setTimeout(() => comboEl.classList.remove('show'), 600); }
+            const big = tier + 1 >= MAX_TIER - 1;
+            for (let i = 0; i < (big ? 24 : 12); i++) { const ang = Math.random() * Math.PI * 2, sp = (big ? 4 : 2) + Math.random() * (big ? 6 : 4); particles.push({ x: mx, y: my, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, color: FRUITS[tier + 1].color, size: (big ? 4 : 2) + Math.random() * 4 }); }
+          }
+        });
+
+        function getPointerX(e) { const rect = mCanvas.getBoundingClientRect(); const clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX; const r = FRUITS[nextQueue[0]].r; return Math.max(r + 4, Math.min(W - r - 4, clientX - rect.left)); }
+        mCanvas.addEventListener('pointermove', (e) => { if (!gameOver) dropX = getPointerX(e); });
+        mCanvas.addEventListener('pointerdown', (e) => { if (gameOver || !canDrop) return; e.preventDefault(); dropX = getPointerX(e); charging = true; chargeStart = Date.now(); });
+        mCanvas.addEventListener('pointerup', (e) => { if (gameOver || !canDrop || !charging) return; charging = false; const held = Date.now() - chargeStart; const usePower = powersLeft > 0 && held > 600; const vy = usePower ? -0.025 - Math.min(held / 1000, 1) * 0.025 : 0; if (usePower) { powersLeft--; updateGlobalUI(); } spawnFruit(dropX, 50, nextQueue[0], true, vy); dropTrails.push({ x: dropX, y: 50, vy: 2, life: 1, color: FRUITS[nextQueue[0]].color }); nextQueue.shift(); refillQueue(); canDrop = false; setTimeout(() => { canDrop = true; }, DROP_COOLDOWN); });
+        window.addEventListener('pointerup', () => { charging = false; });
+
+        function clearDangerZone() { bodies = bodies.filter(b => { if (b.position.y - b.circleRadius < DANGER_Y) { Matter.Composite.remove(engine.world, b); return false; } return true; }); }
+        function useWand() { const byTier = {}; bodies.forEach(b => { if (b.tier === undefined) return; if (!byTier[b.tier]) byTier[b.tier] = []; byTier[b.tier].push(b); }); Object.keys(byTier).forEach(tier => { const arr = byTier[tier]; for (let i = 0; i + 1 < arr.length; i += 2) { const a = arr[i], b = arr[i + 1]; const mx = (a.position.x + b.position.x) / 2, my = (a.position.y + b.position.y) / 2; Matter.Composite.remove(engine.world, a); Matter.Composite.remove(engine.world, b); bodies = bodies.filter(x => x !== a && x !== b); spawnFruit(mx, my, parseInt(tier) + 1, false); addCoins(2); } }); }
+        function hideGameOverBtns() { gameOverBtns.style.display = 'none'; }
+        function showGameOverBtns() { gameOverBtns.style.display = 'flex'; continueBtn.disabled = coins < 200; doubleBtn.disabled = false; }
+
+        function checkMergeGameOver() {
+          if (shieldTimer > 0) return;
+          let anyAbove = false; for (const b of bodies) { if (b.position.y - b.circleRadius < DANGER_Y) { anyAbove = true; break; } }
+          if (anyAbove) { overTimer += 16.666; if (overTimer > GAMEOVER_MS) { gameOver = true; shakeTime = 500; shakeMagnitude = 12; if (score > best) { best = score; storage.saveSync('mergeBest', best); } addLeaderboardScore(score); const endCoins = Math.floor(score / 10); if (endCoins > 0) addCoins(endCoins); doubleRewardUsed = false; showGameOverBtns(); updateGlobalUI(); } } else overTimer = 0;
+        }
+
+        restartBtn.addEventListener('click', () => { if (!useEnergy()) { showOverlay('Out of energy', 2500); return; } resetMerge(); });
+        continueBtn.addEventListener('click', () => { if (!spendCoins(200)) return; clearDangerZone(); gameOver = false; overTimer = 0; hideGameOverBtns(); });
+        doubleBtn.addEventListener('click', () => { if (doubleRewardUsed) return; showRewardedAd(() => { doubleRewardUsed = true; const bonus = Math.floor(score / 10); addCoins(bonus); doubleBtn.textContent = 'Done +' + bonus; doubleBtn.disabled = true; }); });
+        shareBtn.addEventListener('click', () => { const text = `Cosmic Merge: ${score}!`; if (navigator.share) navigator.share({ title: 'Cosmic Merge', text }).catch(() => { }); else if (navigator.clipboard) { navigator.clipboard.writeText(text); shareBtn.textContent = 'Copied'; setTimeout(() => { shareBtn.textContent = 'Share'; }, 1500); } });
+
+        function resetMerge() { bodies.forEach(b => Matter.Composite.remove(engine.world, b)); bodies = []; particles = []; dropTrails = []; score = 0; scoreEl.textContent = '0'; gameOver = false; overTimer = 0; canDrop = true; comboCount = 0; comboTimer = 0; powersLeft = 1; freezeTimer = 0; shieldTimer = 0; nextQueue = []; refillQueue(); hideGameOverBtns(); updateGlobalUI(); }
+
+        function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+          let rot = Math.PI / 2 * 3; let x = cx; let y = cy; const step = Math.PI / spikes;
+          ctx.beginPath(); ctx.moveTo(cx, cy - outerR);
+          for (let i = 0; i < spikes; i++) {
+            x = cx + Math.cos(rot) * outerR; y = cy + Math.sin(rot) * outerR; ctx.lineTo(x, y); rot += step;
+            x = cx + Math.cos(rot) * innerR; y = cy + Math.sin(rot) * innerR; ctx.lineTo(x, y); rot += step;
+          }
+          ctx.closePath(); ctx.fill();
+        }
+
+        function renderMerge() {
+          mCtx.save(); if (shakeTime > 0) mCtx.translate((Math.random() - 0.5) * shakeMagnitude, (Math.random() - 0.5) * shakeMagnitude);
+          mCtx.clearRect(-20, -20, W + 40, H + 40);
+          const grad = mCtx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#05050f'); grad.addColorStop(1, '#1a1a2e');
+          mCtx.fillStyle = grad; mCtx.fillRect(-20, -20, W + 40, H + 40);
+          stars.forEach(s => { s.y += s.speed * 16; if (s.y > 1) s.y = 0; mCtx.globalAlpha = s.alpha; mCtx.fillStyle = '#fff'; mCtx.beginPath(); mCtx.arc(s.x * W, s.y * H, s.size, 0, Math.PI * 2); mCtx.fill(); });
+          mCtx.globalAlpha = 1;
+          const pulse = 0.5 + Math.sin(Date.now() / 300) * 0.2;
+          mCtx.beginPath(); mCtx.moveTo(0, DANGER_Y); mCtx.lineTo(W, DANGER_Y);
+          mCtx.strokeStyle = shieldTimer > 0 ? `rgba(29,209,161,${pulse})` : `rgba(255,80,80,${pulse})`; mCtx.lineWidth = 2; mCtx.setLineDash([8, 8]); mCtx.stroke(); mCtx.setLineDash([]);
+          dropTrails.forEach(tr => { mCtx.globalAlpha = tr.life * 0.6; mCtx.beginPath(); mCtx.arc(tr.x, tr.y, 3, 0, Math.PI * 2); mCtx.fillStyle = tr.color || '#fff'; mCtx.fill(); });
+          mCtx.globalAlpha = 1;
+          bodies.forEach(b => {
+            const f = FRUITS[b.tier]; if (b.popScale < 1) b.popScale = Math.min(1, b.popScale + 0.08); const r = f.r * b.popScale;
+            mCtx.beginPath(); mCtx.arc(b.position.x, b.position.y + 2, r, 0, Math.PI * 2); mCtx.fillStyle = 'rgba(0,0,0,0.25)'; mCtx.fill();
+            const grd = mCtx.createRadialGradient(b.position.x - r * 0.3, b.position.y - r * 0.3, r * 0.1, b.position.x, b.position.y, r);
+            grd.addColorStop(0, f.color); grd.addColorStop(1, 'rgba(0,0,0,0.4)');
+            mCtx.beginPath(); mCtx.arc(b.position.x, b.position.y, r, 0, Math.PI * 2); mCtx.fillStyle = grd; mCtx.fill();
+            mCtx.strokeStyle = 'rgba(255,255,255,0.3)'; mCtx.lineWidth = 2; mCtx.stroke();
+            mCtx.fillStyle = '#fff'; drawStar(mCtx, b.position.x, b.position.y, 5, r * 0.45, r * 0.22);
+          });
+          particles.forEach(p => { mCtx.globalAlpha = p.life; mCtx.beginPath(); mCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); mCtx.fillStyle = p.color; mCtx.fill(); });
+          mCtx.globalAlpha = 1;
+          if (!gameOver && canDrop && nextQueue.length > 0) {
+            const f = FRUITS[nextQueue[0]]; mCtx.globalAlpha = 0.45; mCtx.beginPath(); mCtx.arc(dropX, 50, f.r, 0, Math.PI * 2); mCtx.fillStyle = f.color; mCtx.fill(); mCtx.globalAlpha = 1;
+            if (charging && powersLeft > 0) { const held = Date.now() - chargeStart, p = Math.min(held / 1000, 1); mCtx.beginPath(); mCtx.arc(dropX, 50, f.r + 6 + p * 12, 0, Math.PI * 2); mCtx.strokeStyle = `rgba(254,202,87,${0.4 + p * 0.6})`; mCtx.lineWidth = 3; mCtx.stroke(); }
+          }
+          if (gameOver) { mCtx.fillStyle = 'rgba(0,0,0,0.75)'; mCtx.fillRect(0, 0, W, H); mCtx.fillStyle = '#fff'; mCtx.font = 'bold 32px sans-serif'; mCtx.textAlign = 'center'; mCtx.fillText('Game Over', W / 2, H / 2 - 20); mCtx.font = '20px sans-serif'; mCtx.fillStyle = '#feca57'; mCtx.fillText('Score: ' + score, W / 2, H / 2 + 20); mCtx.textAlign = 'left'; }
+          mCtx.restore();
+        }
+
+        function mergeLoop() {
+          requestAnimationFrame(mergeLoop);
+          if (!gameOver) { Matter.Engine.update(engine, 16.666); checkMergeGameOver(); if (freezeTimer > 0) { freezeTimer -= 16.666; if (freezeTimer <= 0) freezeTimer = 0; } if (shieldTimer > 0) { shieldTimer -= 16.666; if (shieldTimer <= 0) shieldTimer = 0; } }
+          if (comboTimer > 0) { comboTimer -= 16.666; if (comboTimer <= 0) { comboTimer = 0; comboCount = 0; } }
+          if (shakeTime > 0) shakeTime -= 16.666;
+          for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 0.025; if (p.life <= 0) particles.splice(i, 1); }
+          for (let i = dropTrails.length - 1; i >= 0; i--) { const tr = dropTrails[i]; tr.life -= 0.05; tr.y += tr.vy; if (tr.life <= 0) dropTrails.splice(i, 1); }
+          renderMerge();
+        }
+
+        // MENU / PANELS
+        burgerBtn.addEventListener('click', () => { menuDrawer.classList.add('open'); });
+        menuClose.addEventListener('click', () => { menuDrawer.classList.remove('open'); });
+        menuDrawer.querySelectorAll('.menuItem').forEach(item => {
+          item.addEventListener('click', () => { menuDrawer.classList.remove('open'); openPanel(item.dataset.panel); });
+        });
+        panelClose.addEventListener('click', () => { panelOverlay.classList.remove('open'); });
+
+        function openPanel(type) {
+          panelOverlay.classList.add('open');
+          if (type === 'quests') { panelTitle.textContent = 'Quests'; renderQuests(); }
+          else if (type === 'shop') { panelTitle.textContent = 'Shop'; renderShop(); }
+          else if (type === 'achieves') { panelTitle.textContent = 'Achievements'; renderAchieves(); }
+          else if (type === 'leaderboard') { panelTitle.textContent = 'Leaderboard'; renderLeaderboard(); }
+        }
+
+        function renderLeaderboard() {
+          panelBody.innerHTML = ''; const lb = getLeaderboard();
+          if (lb.length === 0) { panelBody.innerHTML = '<div style="text-align:center;padding:40px;opacity:0.6">No scores yet</div>'; return; }
+          lb.forEach((entry, idx) => {
+            const div = document.createElement('div'); div.className = 'leaderRow' + (entry.score === best ? ' me' : '');
+            const medal = idx === 0 ? '1' : idx === 1 ? '2' : idx === 2 ? '3' : (idx + 1);
+            div.innerHTML = `<span class="rank">${medal}</span><span class="name">${entry.score === best ? 'You' : '—'}</span><span class="score">${entry.score}</span>`;
+            panelBody.appendChild(div);
+          });
+        }
+
+        function renderShop() {
+          panelBody.innerHTML = '';
+          const items = [
+            { id: 'continue', name: 'Continue', price: 200 },
+            { id: 'power', name: 'Power Drop', price: 150 },
+            { id: 'freeze', name: 'Freeze', price: 100 },
+            { id: 'shield', name: 'Shield', price: 300 },
+            { id: 'wand', name: 'Magic Wand', price: 500 }
+          ];
+          items.forEach(item => {
+            const div = document.createElement('div'); div.className = 'shopItem';
+            const canBuy = coins >= item.price;
+            div.innerHTML = `<span>${item.name}</span><button ${canBuy ? '' : 'disabled'} data-id="${item.id}">${item.price}</button>`;
+            panelBody.appendChild(div);
+          });
+          panelBody.querySelectorAll('button').forEach(b => { b.addEventListener('click', () => { buyItem(b.dataset.id); }); });
+        }
+
+        function buyItem(id) {
+          const items = { continue: 200, power: 150, freeze: 100, shield: 300, wand: 500 };
+          if (!spendCoins(items[id])) return;
+          if (id === 'power') { powersLeft++; updateGlobalUI(); }
+          if (id === 'freeze') { freezeTimer = 5000; }
+          if (id === 'shield') { shieldTimer = 10000; }
+          if (id === 'wand') { useWand(); }
+          if (id === 'continue') { if (gameOver) { clearDangerZone(); gameOver = false; overTimer = 0; hideGameOverBtns(); } else addCoins(items[id]); }
+          renderShop();
+        }
+
+        function renderQuests() {
+          panelBody.innerHTML = '';
+          const quests = [
+            { label: 'Play 5 times', val: 0, target: 5, reward: 50 },
+            { label: 'Merge 15 times', val: 0, target: 15, reward: 50 },
+            { label: 'Create level 5', val: 0, target: 1, reward: 100 }
+          ];
+          quests.forEach(q => {
+            const div = document.createElement('div'); div.className = 'quest';
+            div.innerHTML = `<span>${q.label}</span><span>${q.val}/${q.target} (+${q.reward})</span>`;
+            panelBody.appendChild(div);
+          });
+        }
+
+        function renderAchieves() {
+          panelBody.innerHTML = '';
+          const ach = [
+            { label: 'Merge 100 times', val: 0, target: 100 },
+            { label: 'Create level 6', val: 0, target: 1 },
+            { label: 'Collect 1000 coins', val: 0, target: 1000 }
+          ];
+          ach.forEach(a => {
+            const div = document.createElement('div'); div.className = 'achieve';
+            div.innerHTML = `<span>${a.label}</span><span>${a.val}/${a.target}</span>`;
+            panelBody.appendChild(div);
+          });
+        }
+
+        updateGlobalUI(); refillQueue(); resizeMerge(); mergeLoop();
+        startAdTimer();
+        setTimeout(() => {
+          loadingScreen.classList.add('hide');
+          if (bridgeReady && bridge.platform && bridge.platform.sendMessage) {
+            bridge.platform.sendMessage('game_ready');
+          }
+        }, 600);
+
+      } catch (err) {
+        console.error('INIT ERROR:', err);
+        document.getElementById('loadingText').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // Matter.js va DOM tayyor bo'lganda ishga tushirish
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(safeInit, 50);
+    } else {
+      window.addEventListener('DOMContentLoaded', () => setTimeout(safeInit, 50));
+    }
+  </script>
+</body>
+
+</html>

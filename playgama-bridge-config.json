@@ -1,0 +1,11 @@
+{
+  "platforms": {
+    "playgama": {
+      "advertisement": {
+        "interstitial": { "disable": false },
+        "rewarded": { "disable": false },
+        "banner": { "disable": true }
+      }
+    }
+  }
+}
