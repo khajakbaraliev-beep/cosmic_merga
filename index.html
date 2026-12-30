@@ -8,7 +8,6 @@
   <link rel="icon" href="data:,">
   <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
   <script src="./matter.min.js"></script>
-  
   <style>
     * {
       margin: 0;
@@ -451,6 +450,57 @@
       background-clip: text;
       margin-bottom: 14px;
     }
+
+    .shopCategory {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 14px 0 8px;
+      color: #feca57;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .shopCategory:first-child {
+      margin-top: 0;
+    }
+
+    .skinItem {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .skinItem button {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 14px;
+      background: #feca57;
+      color: #1a1a2e;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .skinItem button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .skinItem button.owned {
+      background: #48dbfb;
+      color: #1a1a2e;
+    }
+
+    .skinItem button.active {
+      background: #1dd1a1;
+      color: #fff;
+    }
   </style>
 </head>
 
@@ -481,7 +531,7 @@
             </svg><span id="coinEl">0</span></div>
           <div class="card"><svg viewBox="0 0 24 24">
               <path d="M13 2L4 14h6l-2 8 9-12h-6l2-8z" fill="#ff6b6b" />
-            </svg><span id="energyEl">5/5</span></div>
+            </svg><span id="energyEl">8/8</span></div>
           <div class="card"><svg viewBox="0 0 24 24">
               <path d="M13 2L4 14h6l-2 8 9-12h-6l2-8z" fill="#feca57" />
             </svg><span id="powerEl">1</span></div>
@@ -542,7 +592,6 @@
   <script>
     window.addEventListener('error', (e) => console.error('ERROR:', e.message, e.lineno));
 
-    // ==================== GLOBAL FLAGS ====================
     let bridgeReady = false;
     let adInProgress = false;
     let gameOver = false;
@@ -552,6 +601,9 @@
         if (window.bridge) {
           await bridge.initialize();
           bridgeReady = true;
+          if (bridge.platform && bridge.platform.sendMessage) {
+            bridge.platform.sendMessage('game_ready');
+          }
         }
       } catch (e) { console.warn('Bridge failed:', e); }
     }
@@ -598,17 +650,7 @@
       } catch (e) { adInProgress = false; }
     }
 
-    let adTimer = null;
-    function startAdTimer() {
-      if (adTimer) clearInterval(adTimer);
-      adTimer = setInterval(() => {
-        if (bridgeReady && !adInProgress && !gameOver) {
-          showInterstitialAd();
-        }
-      }, 60000);
-    }
-
-    // ==================== SAFE INIT ====================
+    // ==================== GAME INIT ====================
     function safeInit() {
       try {
         if (typeof Matter === 'undefined') {
@@ -634,13 +676,41 @@
         let best = parseInt(storage.loadSync('mergeBest', '0')) || 0;
         let level = parseInt(storage.loadSync('mergeLevel', '1')) || 1;
         let xp = parseInt(storage.loadSync('mergeXP', '0')) || 0;
-        let energyLeft = parseInt(storage.loadSync('mergeEnergy', '5')) || 5;
+        let energyLeft = parseInt(storage.loadSync('mergeEnergy', '8')) || 8;
         let powersLeft = 1;
+
+        // SKINS DATA
+        const SKINS = [
+          { id: 'standard', name: 'Standard', price: 0, colors: ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#5f27cd', '#ff9ff3', '#ffb142', '#ff5252'] },
+          { id: 'inferno', name: 'Inferno', price: 500, colors: ['#ff4500', '#ff6347', '#ff7f50', '#ff8c00', '#ffa500', '#ffd700', '#ff4500', '#ff0000'] },
+          { id: 'ice', name: 'Ice', price: 500, colors: ['#e0f7fa', '#b2ebf2', '#80deea', '#4dd0e1', '#26c6da', '#00bcd4', '#0097a7', '#006064'] },
+          { id: 'neon', name: 'Neon', price: 800, colors: ['#ff00ff', '#00ffff', '#ff00aa', '#00ffaa', '#aa00ff', '#ffaa00', '#00aaff', '#ff5500'] },
+          { id: 'golden', name: 'Golden', price: 1200, colors: ['#ffd700', '#ffc107', '#ffb300', '#ffa000', '#ff8f00', '#ff6f00', '#ffca28', '#ffe082'] }
+        ];
+
+        // Load owned skins and active skin
+        let ownedSkins = JSON.parse(storage.loadSync('mergeOwnedSkins', '["standard"]'));
+        let activeSkin = storage.loadSync('mergeActiveSkin', 'standard');
+
+        function getSkinColors(skinId) {
+          const skin = SKINS.find(s => s.id === skinId);
+          return skin ? skin.colors : SKINS[0].colors;
+        }
+
+        // Apply skin to FRUITS
+        const FRUITS = [
+          { r: 16, score: 1 }, { r: 23, score: 3 }, { r: 31, score: 6 }, { r: 41, score: 10 }, { r: 53, score: 16 }, { r: 67, score: 25 }, { r: 83, score: 40 }, { r: 100, score: 60 }
+        ];
+        function applySkin() {
+          const colors = getSkinColors(activeSkin);
+          FRUITS.forEach((f, i) => { f.color = colors[i]; });
+        }
+        applySkin();
 
         function updateGlobalUI() {
           coinEl.textContent = coins;
           levelEl.textContent = level;
-          energyEl.textContent = energyLeft + '/5';
+          energyEl.textContent = energyLeft + '/8';
           powerEl.textContent = powersLeft;
           bestEl.textContent = best;
         }
@@ -672,14 +742,11 @@
         }
         window.addEventListener('resize', resizeMerge);
 
-        const engine = Matter.Engine.create(); engine.gravity.y = 2.2; engine.gravity.scale = 0.001;
+        const engine = Matter.Engine.create(); engine.gravity.y = 1.8; engine.gravity.scale = 0.001;
         let walls = [];
         function rebuildWalls() { walls.forEach(w => Matter.Composite.remove(engine.world, w)); walls = []; const t2 = 40; const opt = { isStatic: true, friction: 0.8, restitution: 0.05 }; walls.push(Matter.Bodies.rectangle(W / 2, H + t2 / 2, W + t2 * 2, t2, opt), Matter.Bodies.rectangle(-t2 / 2, H / 2, t2, H * 2, opt), Matter.Bodies.rectangle(W + t2 / 2, H / 2, t2, H * 2, opt)); Matter.Composite.add(engine.world, walls); }
 
-        const FRUITS = [
-          { r: 16, color: '#ff6b6b', score: 1 }, { r: 23, color: '#feca57', score: 3 }, { r: 31, color: '#48dbfb', score: 6 }, { r: 41, color: '#1dd1a1', score: 10 }, { r: 53, color: '#5f27cd', score: 16 }, { r: 67, color: '#ff9ff3', score: 25 }, { r: 83, color: '#ffb142', score: 40 }, { r: 100, color: '#ff5252', score: 60 }
-        ];
-        const MAX_TIER = FRUITS.length - 1; const DANGER_Y = 130, GAMEOVER_MS = 1200, DROP_COOLDOWN = 500;
+        const MAX_TIER = FRUITS.length - 1; const DANGER_Y = 155, GAMEOVER_MS = 1200, DROP_COOLDOWN = 500;
         let bodies = [], score = 0, canDrop = true, dropX = W / 2, nextQueue = [], overTimer = 0, particles = [], comboCount = 0, comboTimer = 0, freezeTimer = 0, shieldTimer = 0, shakeTime = 0, shakeMagnitude = 0, dropTrails = [], doubleRewardUsed = false, charging = false, chargeStart = 0;
         const stars = []; for (let i = 0; i < 50; i++) stars.push({ x: Math.random(), y: Math.random(), speed: 0.0002 + Math.random() * 0.0005, size: 0.5 + Math.random() * 1.5, alpha: 0.3 + Math.random() * 0.5 });
 
@@ -725,7 +792,7 @@
         function checkMergeGameOver() {
           if (shieldTimer > 0) return;
           let anyAbove = false; for (const b of bodies) { if (b.position.y - b.circleRadius < DANGER_Y) { anyAbove = true; break; } }
-          if (anyAbove) { overTimer += 16.666; if (overTimer > GAMEOVER_MS) { gameOver = true; shakeTime = 500; shakeMagnitude = 12; if (score > best) { best = score; storage.saveSync('mergeBest', best); } addLeaderboardScore(score); const endCoins = Math.floor(score / 10); if (endCoins > 0) addCoins(endCoins); doubleRewardUsed = false; showGameOverBtns(); updateGlobalUI(); } } else overTimer = 0;
+          if (anyAbove) { overTimer += 16.666; if (overTimer > GAMEOVER_MS) { gameOver = true; shakeTime = 500; shakeMagnitude = 12; if (score > best) { best = score; storage.saveSync('mergeBest', best); } addLeaderboardScore(score); const endCoins = Math.floor(score / 10); if (endCoins > 0) addCoins(endCoins); doubleRewardUsed = false; showGameOverBtns(); updateGlobalUI(); showInterstitialAd(); } } else overTimer = 0;
         }
 
         restartBtn.addEventListener('click', () => { if (!useEnergy()) { showOverlay('Out of energy', 2500); return; } resetMerge(); });
@@ -815,12 +882,33 @@
 
         function renderShop() {
           panelBody.innerHTML = '';
+          // Skins section
+          const skinTitle = document.createElement('div'); skinTitle.className = 'shopCategory'; skinTitle.textContent = 'Skins';
+          panelBody.appendChild(skinTitle);
+          SKINS.forEach(skin => {
+            const div = document.createElement('div'); div.className = 'skinItem';
+            const owned = ownedSkins.includes(skin.id);
+            const active = activeSkin === skin.id;
+            const btn = document.createElement('button');
+            btn.dataset.id = skin.id;
+            if (active) { btn.textContent = 'Active'; btn.classList.add('active'); btn.disabled = true; }
+            else if (owned) { btn.textContent = 'Use'; btn.classList.add('owned'); }
+            else { btn.textContent = skin.price; btn.disabled = coins < skin.price; }
+            btn.addEventListener('click', () => { buySkin(skin.id); });
+            div.innerHTML = `<span>${skin.name}</span>`;
+            div.appendChild(btn);
+            panelBody.appendChild(div);
+          });
+
+          // Boosts section
+          const boostTitle = document.createElement('div'); boostTitle.className = 'shopCategory'; boostTitle.textContent = 'Boosts';
+          panelBody.appendChild(boostTitle);
           const items = [
             { id: 'continue', name: 'Continue', price: 200 },
-            { id: 'power', name: 'Power Drop', price: 150 },
-            { id: 'freeze', name: 'Freeze', price: 100 },
-            { id: 'shield', name: 'Shield', price: 300 },
-            { id: 'wand', name: 'Magic Wand', price: 500 }
+            { id: 'power', name: 'Power Drop', price: 100 },
+            { id: 'freeze', name: 'Freeze', price: 80 },
+            { id: 'shield', name: 'Shield', price: 150 },
+            { id: 'wand', name: 'Magic Wand', price: 300 }
           ];
           items.forEach(item => {
             const div = document.createElement('div'); div.className = 'shopItem';
@@ -828,11 +916,31 @@
             div.innerHTML = `<span>${item.name}</span><button ${canBuy ? '' : 'disabled'} data-id="${item.id}">${item.price}</button>`;
             panelBody.appendChild(div);
           });
-          panelBody.querySelectorAll('button').forEach(b => { b.addEventListener('click', () => { buyItem(b.dataset.id); }); });
+          panelBody.querySelectorAll('.shopItem button').forEach(b => { b.addEventListener('click', () => { buyItem(b.dataset.id); }); });
+        }
+
+        function buySkin(skinId) {
+          const skin = SKINS.find(s => s.id === skinId);
+          if (!skin) return;
+          if (ownedSkins.includes(skinId)) {
+            // Activate owned skin
+            activeSkin = skinId;
+            storage.saveSync('mergeActiveSkin', skinId);
+            applySkin();
+            renderShop();
+            return;
+          }
+          if (!spendCoins(skin.price)) return;
+          ownedSkins.push(skinId);
+          storage.saveSync('mergeOwnedSkins', JSON.stringify(ownedSkins));
+          activeSkin = skinId;
+          storage.saveSync('mergeActiveSkin', skinId);
+          applySkin();
+          renderShop();
         }
 
         function buyItem(id) {
-          const items = { continue: 200, power: 150, freeze: 100, shield: 300, wand: 500 };
+          const items = { continue: 200, power: 100, freeze: 80, shield: 150, wand: 300 };
           if (!spendCoins(items[id])) return;
           if (id === 'power') { powersLeft++; updateGlobalUI(); }
           if (id === 'freeze') { freezeTimer = 5000; }
@@ -870,13 +978,10 @@
           });
         }
 
+        // BOOT
         updateGlobalUI(); refillQueue(); resizeMerge(); mergeLoop();
-        startAdTimer();
         setTimeout(() => {
           loadingScreen.classList.add('hide');
-          if (bridgeReady && bridge.platform && bridge.platform.sendMessage) {
-            bridge.platform.sendMessage('game_ready');
-          }
         }, 600);
 
       } catch (err) {
@@ -885,7 +990,6 @@
       }
     }
 
-    // Matter.js va DOM tayyor bo'lganda ishga tushirish
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
       setTimeout(safeInit, 50);
     } else {
